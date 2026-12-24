@@ -107,8 +107,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { sound.release(); super.onDestroy() }
 }
 
-private val WORDS = listOf("낱말은 찾는 사람 눈에만 보여요.", "천천히 훑으면 다 나와요.", "숨은 말도 결국 제자리에 있어요.", "한 글자씩 따라가면 돼요.", "오늘도 말 몇 개를 건졌어요.")
-
 private class Mote(var at: Offset, val speed: Offset, var life: Float, val size: Float, val beat: Float, val hue: Int)
 
 @Composable
@@ -260,7 +258,7 @@ private fun Play(finding: Finding, sound: Sound, soundOn: Boolean, setSound: () 
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).padding(top = if (h / px >= 320) 60.dp else 0.dp).fillMaxWidth(side), enter = slideInVertically { it / 2 } + fadeIn()) {
             Column(Modifier.onSizeChanged { panel = it.height }.verticalScroll(rememberScrollState()).background(paper.ground.copy(alpha = .94f)).padding(24.dp)) {
                 Text("낱말 ${count}개를\n모두 찾았어요", color = paper.ink, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
-                Text("이번 낱말밭은 '${field.theme.name}'이었어요. " + WORDS[field.number % WORDS.size], Modifier.padding(top = 8.dp, bottom = 20.dp), color = paper.ink, fontSize = 16.sp)
+                Text("이번 낱말밭은 '${field.theme.name}'이었어요.", Modifier.padding(top = 8.dp, bottom = 20.dp), color = paper.ink, fontSize = 16.sp)
                 Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(paper.ink, paper.ground)) { Text("다음 낱말밭으로", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
         }
