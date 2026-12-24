@@ -130,6 +130,8 @@ private fun Play(finding: Finding, sound: Sound, soundOn: Boolean, setSound: () 
     // How tall the panel of a finished field is, and how far the field has moved up out of its way.
     var panel by remember { mutableIntStateOf(0) }
     var rise by remember { mutableFloatStateOf(if (finding.done) 1f else 0f) }
+    // How tall the list of words and the bar of tools under it really are: large type makes them taller than reckoned.
+    var foot by remember { mutableIntStateOf(0) }
 
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val px = LocalDensity.current.density
@@ -137,12 +139,15 @@ private fun Play(finding: Finding, sound: Sound, soundOn: Boolean, setSound: () 
         // The bars stand beside the field only where the window is wide enough for a column of them; a window a little wider than tall keeps them above and below.
         val wide = w > h && w >= 500 * px; val bar = 60 * px; val gap = 16 * px
         val side = if (wide) maxOf(.42f, 300 * px / w).coerceAtMost(.62f) else 1f
-        // The words to find are listed three to a row, above the bar of tools.
-        val rows = (count + 2) / 3; val list = rows * 40 * px + 8 * px
-        val area = if (wide) Rect(gap, gap, w * (1f - side), h - gap) else Rect(gap, bar + 8 * px, w - gap, h - bar - list - 16 * px)
-        val lay = remember(w, h) { Lay(field, area, 64 * px) }
+        // The words to find are listed three to a row, above the bar of tools; two to a row where the window is too narrow for three.
+        val per = if (w * side < 280 * px) 2 else 3
+        val rows = (count + per - 1) / per; val below = maxOf(bar + rows * 40 * px + 8 * px, foot.toFloat())
+        val area = if (wide) Rect(gap, gap, w * (1f - side), h - gap) else Rect(gap, bar + 8 * px, w - gap, h - below - 16 * px)
+        val lay = remember(w, h, foot) { Lay(field, area, 64 * px) }
+        // The words of the list are not written larger than a third above their size, so that five syllables still fit a third of the width.
+        val small = LocalDensity.current.fontScale.let { 15f * minOf(it, 1.3f) / it }
         // Where the finished field stands: above the panel, where the panel would lie over it and leaves room enough.
-        val above = remember(w, h, panel) { if (!wide && panel > 0 && h - panel - bar - 16 * px >= area.height * .45f) Lay(field, Rect(gap, bar + 8 * px, w - gap, h - panel - 12 * px), 64 * px) else null }
+        val above = remember(w, h, panel, foot) { if (!wide && panel > 0 && h - panel - bar - 16 * px >= area.height * .45f) Lay(field, Rect(gap, bar + 8 * px, w - gap, h - panel - 12 * px), 64 * px) else null }
 
         /** Picks the cells from [a] to [b]: a word not yet found is found; anything else is shown as a miss. */
         fun pick(a: Int, b: Int): Boolean {
@@ -180,7 +185,7 @@ private fun Play(finding: Finding, sound: Sound, soundOn: Boolean, setSound: () 
 
         val found = if (version >= 0) count - finding.left else 0
         val saying = if (finished) "${field.number}번째 낱말밭의 낱말을 모두 찾았어요" else "${field.number}번째 낱말밭, 주제 ${field.theme.name}, 낱말 ${count}개 가운데 ${found}개를 찾았어요"
-        Canvas(Modifier.fillMaxSize().semantics { contentDescription = saying }.pointerInput(w, h) {
+        Canvas(Modifier.fillMaxSize().semantics { contentDescription = saying }.pointerInput(lay) {
             awaitEachGesture {
                 val down = awaitFirstDown(); if (finished || finding.done) return@awaitEachGesture
                 val first = lay.cellAt(down.position) ?: return@awaitEachGesture
@@ -230,14 +235,14 @@ private fun Play(finding: Finding, sound: Sound, soundOn: Boolean, setSound: () 
             Tool(Icons.Outlined.GridView, "찾은 낱말밭 보기", paper.ink, album)
         }
         // The list of words and the bar of tools stand in one column: where large type makes them taller, they grow upwards together.
-        if (!finished) Column(Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter).fillMaxWidth(side)) {
+        if (!finished) Column(Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter).fillMaxWidth(side).onSizeChanged { if (!wide) foot = it.height }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 for (row in 0 until rows) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-                    for (i in row * 3 until row * 3 + 3) {
+                    for (i in row * per until row * per + per) {
                         if (i >= count) { Spacer(Modifier.weight(1f)); continue }
                         val got = version >= 0 && finding.found(i); val words = field.words[i] + if (got) ", 찾음" else ", 아직"
                         Box(Modifier.weight(1f).padding(3.dp).clip(RoundedCornerShape(14.dp)).background(if (got) HUES[i % HUES.size] else paper.sheet).padding(vertical = 7.dp).semantics { contentDescription = words }, contentAlignment = Alignment.Center) {
-                            Text(field.words[i], color = if (got) paper.ink.copy(alpha = .6f) else paper.ink, fontSize = 15.sp, lineHeight = 20.sp, maxLines = 1, softWrap = false, textDecoration = if (got) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
+                            Text(field.words[i], color = if (got) paper.ink.copy(alpha = .6f) else paper.ink, fontSize = small.sp, lineHeight = (small * 1.34f).sp, maxLines = 1, softWrap = false, textDecoration = if (got) androidx.compose.ui.text.style.TextDecoration.LineThrough else null)
                         }
                     }
                 }

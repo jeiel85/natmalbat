@@ -45,10 +45,11 @@ class Lay private constructor(val field: Field, val cell: Float, private val ori
     }
     /**
      * The cell a stroke from cell [from] ends on when the finger is at [at]: the stroke is straightened to the nearest of the eight directions,
-     * as long as the finger is far along it, and never leaves the field. A finger still on the first cell ends there.
+     * as long as the finger is far along it, and never leaves the field. A finger still on the first cell, its corners included, ends there:
+     * a tap near a corner of a cell is a tap, not a stroke to the cell beside it.
      */
     fun snap(from: Int, at: Offset): Int {
-        val d = at - middle(from); if (d.getDistance() < cell * .5f) return from
+        val d = at - middle(from); if (cellAt(at) == from || d.getDistance() < cell * .5f) return from
         val (dx, dy) = WAYS[((atan2(d.y, d.x) / (PI / 4)).roundToInt() + 8) % 8]; val slant = dx != 0 && dy != 0
         var steps = ((d.x * dx + d.y * dy) / (if (slant) 2f else 1f) / cell).roundToInt().coerceAtLeast(1)
         val x = from % field.wide; val y = from / field.wide

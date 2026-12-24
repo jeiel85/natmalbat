@@ -150,6 +150,11 @@ check(steps() == [] and v is not None and not any(v["found"]) and v["chosen"] is
 tap(at[0]); tap(at[f["wide"] + 2]); time.sleep(1.2); v = field()
 check(steps() == [] and v is not None and not any(v["found"]) and v["chosen"] is None, "two cells on no straight line found nothing")
 tap(at[0]); check(lambda: (lambda v: v and v["chosen"] == 0)(field()), "a tap chooses a cell", 8); tap(at[0]); check(lambda: (lambda v: v and v["chosen"] is None)(field()), "and a second tap on it lets it go", 8)
+# A tap near the corner of a cell is still a tap on that cell, not a stroke to the cell beside it.
+step = at[1][0] - at[0][0]; corner = (at[a][0] + step * .4, at[a][1] + step * .4)
+tap(corner); check(lambda: (lambda v: v and v["chosen"] == a)(field()) and steps() == [], f"a tap near the corner of the first syllable of {f['words'][0]} chooses that cell", 8)
+tap((at[b][0] - step * .4, at[b][1] + step * .4)); check(lambda: steps() == [f"{a}-{b}"], "and a tap near a corner of its last syllable picked the line", 10)
+press(again, lambda: steps() == [], "taken back")
 long = max(range(n), key=lambda i: len(f["words"][i])); la, lb, ldx, ldy = lies[long]
 if len(f["words"][long]) > 2:
     drag(at[la], at[lb - ldx - ldy * f["wide"]]); time.sleep(1.2); check(steps() == [] and got() == [False] * n, f"a stroke over all but the last syllable of {f['words'][long]} found nothing")
